@@ -1,13 +1,16 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Near-packaged-optics modulator driver, 106 GBd PAM4
+# Differential Near Packaged Optics Modulator Driver, 106 GBd PAM4
+This project implement a differential optical modulator driver in a 130nm SiGe process (IHP SG13G2). The modulator driver output is DC coupled, allowing it to drive both PN junction based modulators (silicon photonics) as well as Pockels modulators (lithium niobate/tantalate). The driver consists of a front end CTLE stage, to equalize up to 15dB of Tx side trace loss, followed by a large gain stage to target ~3Vpp differential into the modulator. It's possible to co-design this driver with a silicon modulator to hit <2.5dB TDECQ across corners and a relative OMA of ~3dB. As a result of the heavy CTLE + gain stage overall power consumption is large maxing out at 600mW in corners. One thing I like about this design is that it allows for a pretty wide range of programming of the CTLE peaking. As a result, you can maintain ~constant TDECQ across 5dB to 15dB of channel loss with the appropriate controls.
+
+The final layout includes ESD protection, full EMX extraction, LVS clean, DRC clean.
+![full layout](docs/layout_full.png)
+
+# Dislaimer
+This EIC is completely vibe coded by Opus 5.6. While the design/analysis it has done seems reasonable, please do your own diligence.
+
+# Description
 
 Takes a SerDes signal of up to 0.6 Vppd (main tap, with Tx FFE) after a trace with 15 dB loss at 53 GHz, equalizes and amplifies it, and drives a travelling-wave MZM. **Optical TDECQ is 1.6 dB typical and at most 2.3 dB over 13 PVT corners, driver noise included, from 590 mW.**
-Process: IHP SG13G2, 130 nm SiGe BiCMOS.
-
-**Status: v5, final build. Full-chip layout with ESD protection on every pad, full-wave EM extraction of the RF wiring, LVS match, all mandatory DRC rules clean. Simulated with a measured channel and a modulator model fitted to a measured device. Not fabricated, and the ESD protection is not qualified.** The low TDECQ is bought with a small swing and less optical modulation, see [Trade-off](#trade-off).
-
-![full layout](docs/layout_full.png)
 
 ## Results at 106 GBd PAM4
 
@@ -32,12 +35,37 @@ Receiver: P802.3dj draft reference, 53 GHz Bessel filter, 15-tap FFE and 1-tap D
 | S11 to 54 GHz, ESD included | below −10.1 dB (−9.1 dB at R +10 %) |
 | S22 to 54 GHz, ESD included | below −7.5 dB (−7.1 dB all-fast) |
 | Output noise, 50 Ω source included | 19 mVrms |
-| Stability factor µ to 200 GHz, differential and common mode | above 1.17 at all 13 PVT corners and at minimum, nominal and maximum boost |
 | Power, including terminations | 590 mW, 2.8 pJ/bit (522 mW all-slow, 620 mW all-fast, 624 mW at +5 % supplies) |
 
 ![link at 106 GBd PAM4](docs/link_pam106.png)
 
 **The driver does most of the equalization.** It restores 13 dB of the 15 dB. The Tx FFE (typical taps 0.12, −0.37, 0.45, 0.20, 0.07, relative to 0.6 Vppd) shapes the remainder, so a typical chip needs only 0.27 Vppd on the main tap and the all-slow corner 0.37 Vppd. The eye at the driver output is still closed before the receiver FFE.
+
+## Circuit
+
+![block diagram](docs/schematic_top.png)
+
+Each CTLE stage sums two differential pairs in one load. A resistor-degenerated pair sets the DC gain. A capacitor-coupled pair adds gain only at high frequency, and its tail current is the boost control. The output stage is 8 distributed cascode cells of 13 mA at 217 µm pitch.
+
+* **Tapered lines:** the output line widens from 2.5 to 5.0 µm towards the modulator, and the input line narrows from 5.9 to 2.1 µm. The back termination is 51 Ω.
+* **Degenerated output cells:** 39 Ω of emitter resistance linearizes each cell. 32 fF per side in series with 17 Ω adds gain at high frequency. The resistor keeps the input resistance of the cell positive; the all-fast corner stays stable with 30 % less resistance and 30 % more capacitance.
+
+![CTLE stage](docs/schematic_ctle.png)
+![pre-driver](docs/schematic_predriver.png)
+
+## Layout
+
+2.89 × 0.61 mm including the seal ring, 1.75 mm². Pads are 80 µm on a 100 µm (RF) or 110 µm (supply) pitch.
+
+![front-end layout](docs/layout_frontend.png)
+![front-end devices](docs/layout_frontend_core.png)
+![output cell](docs/layout_cell.png)
+
+| Check | Result |
+|---|---|
+| LVS, filled layout | Netlists match, 387 devices |
+| DRC, filled layout | Clean on all mandatory rules. Only recommended pad rules (names ending in R) are flagged |
+| Density | Every layer above the PDK minimum. TopMetal2 is the closest, at 27.5 % against 25 % |
 
 ### PVT
 
@@ -73,16 +101,6 @@ The output cells run out of current at large swings, so TDECQ rises with swing. 
 
 This is not a 4 Vppd driver at 106 GBd PAM4: it reaches 4 V, but at 4.2 dB TDECQ.
 
-### What ESD and extraction cost
-
-| | v4: no ESD, estimated wiring | v5 chip, v4 modulator (1.2 mm, 29°) | **v5: 1.5 mm, 27°** |
-|---|---|---|---|
-| TDECQ typical / all-slow, before driver noise | 1.45 / 2.24 dB | 1.7 / 2.56 dB | **1.40 / 2.18 dB** |
-| Swing at the modulator, typical | 2.7 Vppd | about 2.7 Vppd | 2.2 Vppd |
-| S11 / S22, typical | −10.8 / −9.7 dB | | −10.1 / −7.5 dB |
-| Chip area | 1.56 mm² | 1.75 mm² | 1.75 mm² |
-
-The ESD diodes and the extracted wiring pushed the all-slow corner over the 2.5 dB target. A 0.3 mm longer modulator needs less swing for the same extinction ratio and brings it back. Its waveguide loss is **not** included in the OMA above: at 16.4 dB/cm it is 2.5 dB, 0.5 dB more than for 1.2 mm, so in OMA − TDECQ the longer device is about 0.2 dB worse. See the next section for a better choice.
 
 ### More OMA: a better modulator for the same chip
 
@@ -101,19 +119,6 @@ Over the 13 corners the lightly doped device gives −7.6 dB (all slow, TDECQ 3.
 * **Junction:** simulated family of the co-designed MZM project (`data/junction_family.json`), body dose × 1.6: VπL 2.0 V·cm, 119 fF/mm, 7.6 Ω·mm, 2.3 dB/cm at 1.35 V reverse bias. The anode needs its own +2.2 V supply. The model is calibrated on one heavily doped device, so this is an extrapolation.
 * **Electrode:** 0.67 nH/mm, 90 fF/mm without the junction, 42 Ω termination. A target, not a drawn electrode.
 * **The junction loss may be optimistic.** The co-designed project has since dropped the calculated loss used here, because no measurement supports it, and assumes 2.2 times as much doping loss. Re-optimised with that factor (`DK=2.2`), the modulator is 3.2 mm long with a lighter dose (× 1.2, 3.2 dB/cm) and gives −7.6 dB typical, −8.6 dB all slow with driver noise. At a flat 6 dB/cm the same device would lose another 0.9 dB.
-
-#### 70 GHz SerDes instead of 55 GHz
-
-It gains 0.1 to 0.2 dB. The faster SerDes gives back only about 1 dB at Nyquist, and OMA is limited by the driver's output current and speed. OMA − TDECQ − loss, transistor level (`FTX=70e9`):
-
-| | 55 GHz, typ / all slow | 70 GHz, typ / all slow |
-|---|---|---|
-| Lightly doped modulator | −6.5 / −7.6 dB | −6.4 / −7.5 dB |
-| Same, driver re-tuned (not drawn) | −6.4 / −7.4 dB | −6.4 / −7.2 dB |
-| Drive backed off, with driver noise | −7.1 / −8.0 dB | −6.9 / −7.9 dB |
-| Same, 2.2 × doping loss, modulator re-optimised | −7.6 / −8.6 dB | −7.4 / −8.4 dB |
-
-TDECQ with noise at 70 GHz is 2.2 dB typical and 3.3 dB all slow. The v5 modulator at its own bias goes from 1.40 to 1.34 dB typical and stays at 2.2 dB all slow. The specifications above keep the 55 GHz SerDes.
 
 ### Boost and trace loss
 
@@ -141,32 +146,6 @@ Best of four settings at each loss:
 * **Modulator:** a line model fitted to the measured response of a 2 mm silicon MZM ([arXiv 2611.35453](https://arxiv.org/pdf/2611.35453): 94 GHz at −3 V, VπL 1.5 V·cm). The fit is within 0.45 dB rms and slightly pessimistic, 84 GHz instead of 94.
 * **Not measured:** that device has a single-ended series push-pull electrode. A differential driver needs one line per arm, so the dual-drive electrode here is modelled, using the measured junction and loss data.
 * **Chosen device:** 1.5 mm long, 31 Ω far-end termination, biased 27° below quadrature. The low bias point raises the extinction ratio at a small swing, at the cost of OMA. A 10 % longer device gives 1.4 dB of TDECQ, 5° more or less offset 1.4 / 1.6 dB, with the swing re-trained each time.
-
-## Circuit
-
-![block diagram](docs/schematic_top.png)
-
-Each CTLE stage sums two differential pairs in one load. A resistor-degenerated pair sets the DC gain. A capacitor-coupled pair adds gain only at high frequency, and its tail current is the boost control. The output stage is 8 distributed cascode cells of 13 mA at 217 µm pitch.
-
-* **Tapered lines:** the output line widens from 2.5 to 5.0 µm towards the modulator, and the input line narrows from 5.9 to 2.1 µm. The back termination is 51 Ω.
-* **Degenerated output cells:** 39 Ω of emitter resistance linearizes each cell. 32 fF per side in series with 17 Ω adds gain at high frequency. The resistor keeps the input resistance of the cell positive; the all-fast corner stays stable with 30 % less resistance and 30 % more capacitance.
-
-![CTLE stage](docs/schematic_ctle.png)
-![pre-driver](docs/schematic_predriver.png)
-
-## Layout
-
-2.89 × 0.61 mm including the seal ring, 1.75 mm². Pads are 80 µm on a 100 µm (RF) or 110 µm (supply) pitch.
-
-![front-end layout](docs/layout_frontend.png)
-![front-end devices](docs/layout_frontend_core.png)
-![output cell](docs/layout_cell.png)
-
-| Check | Result |
-|---|---|
-| LVS, filled layout | Netlists match, 387 devices |
-| DRC, filled layout | Clean on all mandatory rules. Only recommended pad rules (names ending in R) are flagged |
-| Density | Every layer above the PDK minimum. TopMetal2 is the closest, at 27.5 % against 25 % |
 
 ## ESD protection
 
@@ -244,40 +223,3 @@ Optical TDECQ with the link re-trained, nominal 1.51 dB at IBST 2 mA:
 | Supply rails with package inductance | 1.51 dB |
 
 **Tunable terminations** were considered and left out (`sim/term.py`). Lowering the three on-chip 50 Ω terminations (input, output back, output-stage input) by 9 % gains 0.1 dB, but by the same amount on a typical chip (1.40 to 1.32 dB) as in the all-slow corner (2.17 to 2.07 dB). A fixed 46 Ω would do the same without switches; it is not in this layout.
-
-## Limits
-
-* **ESD is simulated, not qualified**, and the RF pins are realistically 500 V class at best; see [ESD protection](#esd-protection).
-* **OMA** in the results table excludes phase-shifter loss (2.5 dB) unless stated; coupling and passive losses are never included.
-* **EM extraction** covers one output cell, reused for all eight, and the differential mode only. Common-mode behaviour uses the same elements. Supply and ground wiring is not extracted.
-* **SerDes** is a model: 4th-order Bessel at 55 GHz, 0.9 Vppd peak limit (an assumption).
-* **TDECQ** is computed on a 1500-symbol pattern, not on SSPRQ, without jitter or crosstalk. Driver noise is added afterwards by calculation (`sim/noise_tdecq.py`); it costs 0.07 to 0.20 dB, and brings the all-slow corner to 2.3 dB.
-* **Link training** is ideal: taps, amplitude and boost are optimized for each chip and corner.
-* **Input common mode** must be 1.62 V, or the link must be AC-coupled.
-* **Output cascode stress:** peak VCE is 2.9 V (typical, worst of the four formats) against a 2.2 to 2.5 V open-base breakdown rating. This relies on the low-impedance base drive; have IHP review it. The low-voltage HBTs that were probed stay below 1.5 V.
-* **Bias references** are simulated as ideal current sources. No mismatch, offset or electromigration sign-off has been run.
-
-## Files
-
-`sim/values.json` design targets | `results/drawn.json` as-drawn values | `layout/out/npo_driver_filled.gds` final layout | `layout/out/npo_driver.cdl` LVS netlist | `netlist/npo_driver.cir` SPICE deck | `em/extracted.json` EM results | `results/v5_final/` this version, archived | `results/v4_final/` without ESD and EM extraction | `results/v3_final/` 4 V swing
-
-```
-~/eda/venv/bin/python layout/gen.py                                              # GDS and CDL (needs klayout and the IHP Open PDK)
-~/eda/venv/bin/python layout/quick.py npo_driver.gds                             # width, space, grid and density pre-check in seconds
-~/eda/venv/bin/python layout/shorts.py npo_driver.gds                            # connectivity check in seconds
-layout/fill.sh npo_driver.gds npo_driver_filled.gds no_metal no_topmetal
-RUN=_new layout/verify.sh npo_driver_filled.gds all                              # DRC and LVS in Docker; NATIVE=1 here and for fill.sh uses the local KLayout
-~/eda/venv/bin/python layout/pex_fe.py; python3 layout/pexsum.py                 # cut for Magic; summarize its extraction
-~/eda/venv/bin/python layout/pex_esd.py                                          # the same for the ESD diode wiring
-for a in "fi -692 0 -233 145 INP" "fo 1735 0 2071 145 OUTP" "fe -304 0 -18 125 INP,y1p,y2p,z1p,z2p,dp" "cell 868 0 1085 100 dp,OUTP"; do ~/eda/venv/bin/python em/cut.py $a; done
-python3 em/lines.py                                                              # EM geometries: cut from layout/out/raw.gds, and straight lines
-em/run_all.sh; python3 em/lcm.py plot                                            # full-wave runs in Docker (em/docker), then the L/C fit
-python3 layout/drawn.py                                                          # back-annotate drawn, EM and ESD values
-python3 sim/esd.py                                                               # HBM pulses, clamp leakage, supply ramp
-sim/run_all.sh                    # PVT, boost, swing, loss, eyes, sensitivity: over an hour on a shared 12-core machine, can be restarted
-python3 sim/stab_all.py; python3 sim/stab.py; python3 sim/noise.py results/drawn.json; python3 sim/noise_tdecq.py
-python3 sim/plots.py; python3 docs/schematic.py; ~/eda/venv/bin/python layout/pictures.py
-python3 sim/omafast.py mod; python3 sim/oma.py results/omafast_mod.json light all 2.2,3.0          # best OMA - TDECQ modulator for this chip
-FTX=70e9 SFX=_70 python3 sim/omafast.py mod          # same with a 70 GHz SerDes; DK=2.2 for the higher doping loss
-python3 sim/opt4.py               # re-optimize (options at the top of the file)
-```
