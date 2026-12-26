@@ -53,6 +53,19 @@ Each CTLE stage sums two differential pairs in one load. A resistor-degenerated 
 ![CTLE stage](docs/schematic_ctle.png)
 ![pre-driver](docs/schematic_predriver.png)
 
+## 3-D renders
+
+Built from the GDS shapes with the real SG13G2 layer heights (`render/scene.py`; `render/all.sh` redraws everything). Colours are artistic: the P signal path is amber, the N path blue. Click for full size.
+
+[![Whole driver chip, input end](docs/renders/hero.jpg)](render/hero.png)
+
+| | |
+|---|---|
+| [![Front end](docs/renders/frontend.jpg)](render/frontend.png) | [![Output cell](docs/renders/cell.jpg)](render/cell.png) |
+| **Front end:** both CTLE stages and the pre-driver | **Output cell:** one of eight, between the input and output lines |
+| [![Transistors](docs/renders/hbt.jpg)](render/hbt.png) | [![Output end](docs/renders/output.jpg)](render/output.png) |
+| **Its transistors from below,** silicon removed, emitters glowing | **Output end:** pads, ESD diodes and clamps |
+
 ## Layout
 
 2.89 × 0.61 mm including the seal ring, 1.75 mm². Pads are 80 µm on a 100 µm (RF) or 110 µm (supply) pitch.
