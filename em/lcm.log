@@ -1,0 +1,14 @@
+line a C fF/um [0.0934 0.0757 0.0001] L pH/um [0.4033 0.4984 0.0029] port fF 0.54 pH 4.04 S error [[0.0004, 0.0019], [0.0006, 0.0029]]
+line b C fF/um [0.0747 0.0893 0.0001] L pH/um [0.5042 0.4224 0.0029] port fF 0.53 pH 3.92 S error [[0.0003, 0.0008], [0.0003, 0.0013]]
+port L pH [3.98 1.48]
+port L pH [3.98 5.11]
+fi S error rms 0.0012 max 0.0032, reciprocity 0.0013
+   L pH {'a': 34.6, 'b': 96.1, 'c': 75.9}  C fF {'a': 5.2, 'b': 17.1, 'c': 3.5}  node fF {'pad': 34.3, 't1': 1.9, 't2': 4.6, 'term': 6.1}
+port L pH [3.98 4.83]
+fo S error rms 0.0006 max 0.0017, reciprocity 0.0015
+   L pH {'a': 13.1, 'b': 77.0, 'c': 33.0}  C fF {'a': 2.5, 'b': 15.5, 'c': 6.0}  node fF {'end': 0.5, 't1': 0.0, 't2': 1.9, 'pad': 33.8}
+port L pH [3.98 1.54]
+fe S error rms 0.0005 max 0.0024, reciprocity 0.0022
+   L pH {'in': 44.8, 'inb': 15.4, 'ld1': 44.6, 'ld2': 44.6, 'z1': 14.5, 'z2': 4.3, 'd': 29.3}  C fF {'in': 6.5, 'inb': 3.0, 'ld1': 5.7, 'ld2': 5.7, 'z1': 4.0, 'z2': 2.0, 'd': 5.3}  node fF {'ina': 0.6, 'inr': 1.3, 'in1': 0.8, 'y1a': 1.1, 'y1b': 1.8, 'y2a': 1.2, 'y2b': 1.9, 'z1a': 0.7, 'z1b': 0.3, 'z2a': 0.2, 'z2b': 0.2, 'da': 2.8, 'db': 2.3}
+cell S error rms 0.0026 max 0.0091 line scale C [1.152 1.119] L [1.014 1.005] | base riser 14.9 pH, 0.0 + 0.6 fF | collector riser 27.2 pH, 4.9 + 1.2 fF | k 0.056 | base-collector 1.50 fF
+full wave / 2-D: C [[1.03, 1.007], [1.018, 1.032]] L [[0.969, 0.961], [0.962, 0.947]]

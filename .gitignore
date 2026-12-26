@@ -1,0 +1,16 @@
+layout/out/drc/
+layout/out/lvs/
+layout/out/pex/
+layout/out/*.log
+em/log*.txt
+__pycache__/
+.DS_Store
+layout/out/drc_final/
+layout/out/lvs_final/
+layout/out/raw.gds
+layout/out/*.png
+results/*.log
+layout/out/drc_*/
+layout/out/lvs_*/
+results/search/
+em/out/*.log
